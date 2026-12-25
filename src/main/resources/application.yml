@@ -1,0 +1,160 @@
+server:
+  port: 8080
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  application:
+    name: zc-rag
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/zcrag}
+    username: ${DB_USER:zcrag}
+    password: ${DB_PASSWORD:zcrag_dev_pwd}
+    driver-class-name: org.postgresql.Driver
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+
+  sql:
+    init:
+      mode: always
+
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:465}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: ${SMTP_SSL:true}
+            trust: ${SMTP_HOST:localhost}
+          socketFactory:
+            class: ${SMTP_SOCKET_FACTORY:javax.net.ssl.SSLSocketFactory}
+            port: ${SMTP_PORT:465}
+            fallback: false
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+            required: ${SMTP_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  ai:
+    model:
+      chat: openai
+      embedding: ollama
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      moderation: none
+      decision: none
+    openai:
+      chat:
+        api-key: ${DEEPSEEK_API_KEY}
+        base-url: https://api.deepseek.com/v1
+        model: deepseek-chat
+        temperature: 0.3
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: none
+      decision:
+        model: none
+      embedding:
+          model: bge-m3
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        index-type: hnsw
+        distance-type: cosine_distance
+        dimensions: 1024
+        table-name: vector_store
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+app:
+  rag:
+    chunk-size: 600                         # 单块 token 上限（CL100K_BASE）
+    chunk-overlap: 120                      # 相邻块重叠 token
+    top-k: 5                                # 命中种子块数
+    similarity-threshold: 0.45
+    contextual-prefix: true                 # 每块前置「文档/章节」路径，提升检索命中
+    neighbor-expand: 1                      # Small-to-Big：向前后各扩展 1 块
+    max-context-tokens: 3000                # 喂给模型的上下文 token 上限
+  upload:
+    max-file-mb: 20
+    allowed-extensions: pdf,docx,doc,txt,md
+
+  auth:
+    dev-mode: ${AUTH_DEV_MODE:true}          # true: 验证码打到日志，不真正发邮件
+    otp-ttl-seconds: 300                     # 验证码 5 分钟有效
+    otp-resend-cooldown-seconds: 60           # 同邮箱 60 秒才能重发
+    otp-max-attempts: 5                      # 验证码最多输错 5 次
+    session-ttl-days: 7                      # 登录态 7 天
+    admin-emails: ${ADMIN_EMAILS:admin@example.com}  # 逗号分隔，这些邮箱为管理员（无限配额）
+    ip-send-per-minute: 3                    # 单 IP 每分钟发码次数
+    ip-send-per-day: 30                      # 单 IP 每天发码次数
+    ip-verify-per-minute: 10                 # 单 IP 每分钟校验次数
+    trust-proxy: ${TRUST_PROXY:false}        # 经 Nginx 反代时设 true，才读取 X-Forwarded-For
+    allowed-origins: ${ALLOWED_ORIGINS:}     # 逗号分隔的允许来源，空则校验同源
+    turnstile-enabled: ${TURNSTILE_ENABLED:false}
+    turnstile-site-key: ${TURNSTILE_SITE_KEY:}
+    turnstile-secret-key: ${TURNSTILE_SECRET_KEY:}
+  quota:
+    daily-chat-limit: ${DAILY_CHAT_LIMIT:10} # 普通用户每天问答次数上限，管理员不限
+  chat:
+    max-conversations: 10                   # 每用户最多保留最近 10 个会话（新建不删旧对话，超出时淘汰最旧）
+    max-messages-per-conversation: 20       # 单个会话内保留最近 20 条消息（10 轮上下文）
+    session-ttl-days: 7                     # 会话记忆保留天数
+
+  sentinel:
+    flow-rules:
+      - resource: POST:/api/v1/chat
+        grade: 1
+        count: 20
+      - resource: POST:/api/v1/documents/upload
+        grade: 1
+        count: 3
+      - resource: GET:/api/v1/conversations
+        grade: 1
+        count: 30
+      - resource: POST:/api/v1/conversations
+        grade: 1
+        count: 10
+      - resource: GET:/api/v1/conversations/{sessionId}/messages
+        grade: 1
+        count: 30
+      - resource: DELETE:/api/v1/conversations/{sessionId}
+        grade: 1
+        count: 10
+    degrade-rules:
+      - resource: llmCall
+        grade: 0
+        count: 30000
+        slow-ratio-threshold: 0.5
+        min-request-amount: 5
+        stat-interval-ms: 60000
+        time-window: 30
+    param-flow-rules:
+      - resource: chatByUser
+        param-idx: 0
+        grade: 1
+        count: 15
+        duration-in-sec: 60

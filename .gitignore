@@ -1,0 +1,23 @@
+# 敏感配置（真实 API Key / SMTP 授权码 / Turnstile Secret / 管理员邮箱）
+.env
+.env.*
+!.env.example
+
+# 构建产物与运行日志
+target/
+*.log
+logs/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 上传与临时文件
+uploads/
+*.tmp
+
+# 内网穿透工具二进制与本地配置
+cloudflared.exe
+.cpolar/

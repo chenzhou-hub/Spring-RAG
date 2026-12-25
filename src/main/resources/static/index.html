@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>zc-rag · 知识库问答</title>
+    <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<!-- 登录页 -->
+<div id="loginView" class="login-page">
+    <div class="login-card">
+        <div class="brand">
+            <div class="brand-icon">✦</div>
+            <h1>zc-rag</h1>
+            <p>你的私有知识库智能助手</p>
+        </div>
+
+        <div id="loginStep1" class="login-step">
+            <label for="emailInput">邮箱地址</label>
+            <input id="emailInput" type="email" placeholder="you@example.com" autocomplete="email">
+            <div id="turnstileBox" class="hidden"></div>
+            <button id="sendCodeBtn" class="btn btn-primary">获取验证码</button>
+        </div>
+
+        <div id="loginStep2" class="login-step hidden">
+            <div class="code-hint">验证码已发送至 <strong id="sentEmail"></strong></div>
+            <label for="codeInput">6 位验证码</label>
+            <input id="codeInput" type="text" maxlength="6" inputmode="numeric" placeholder="000000" autocomplete="one-time-code">
+            <button id="verifyBtn" class="btn btn-primary">登录</button>
+            <button id="resendBtn" class="btn btn-ghost">重新发送 (<span id="countdown">60</span>s)</button>
+            <button id="backBtn" class="btn btn-link">换个邮箱</button>
+        </div>
+
+        <div id="loginMsg" class="msg"></div>
+    </div>
+    <div class="login-footer">邮箱验证登录 · 每日提问配额保护 · 数据私有</div>
+</div>
+
+<!-- 主应用 -->
+<div id="appView" class="app hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside id="sidebar" class="sidebar">
+        <div class="side-brand">
+            <span class="brand-icon sm">✦</span>
+            <span>zc-rag</span>
+            <button id="closeSidebarBtn" class="side-close" aria-label="关闭菜单">✕</button>
+        </div>
+
+        <div class="user-panel">
+            <div class="avatar" id="userAvatar">U</div>
+            <div class="user-meta">
+                <div class="user-email" id="userEmail"></div>
+                <div class="user-role" id="userRole"></div>
+            </div>
+        </div>
+
+        <div class="quota-box">
+            <div class="quota-title">今日提问额度</div>
+            <div class="quota-bar"><div class="quota-fill" id="quotaFill"></div></div>
+            <div class="quota-text" id="quotaText"></div>
+        </div>
+
+        <button id="newChatBtn" class="btn btn-primary btn-block">＋ 新对话</button>
+
+        <div id="sideTabs" class="side-tabs hidden">
+            <button class="side-tab active" data-tab="chats">最近对话</button>
+            <button class="side-tab" data-tab="docs">知识库</button>
+        </div>
+
+        <div id="tabChats" class="tab-pane">
+            <div id="convList" class="conv-list"></div>
+        </div>
+
+        <div id="tabDocs" class="tab-pane hidden">
+            <label class="upload-zone" for="fileInput">
+                <span class="upload-icon">⬆</span>
+                <span>点击上传文档</span>
+                <small>PDF / Word / TXT / MD，≤20MB</small>
+            </label>
+            <input id="fileInput" type="file" accept=".pdf,.docx,.doc,.txt,.md" hidden>
+            <div id="uploadProgress" class="upload-progress hidden">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+            <div id="uploadMsg" class="msg small"></div>
+            <div class="section-title docs-title">已入库文档</div>
+            <div id="docList" class="doc-list"></div>
+        </div>
+
+        <div class="side-footer">
+            <button id="logoutBtn" class="btn btn-ghost btn-block">退出登录</button>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <button id="menuBtn" class="menu-btn" aria-label="打开菜单">☰</button>
+            <div>
+                <div class="topbar-title">知识库问答</div>
+                <div class="topbar-sub">基于你的私有文档回答，答非所问时会明确告知</div>
+            </div>
+        </header>
+
+        <div id="chatArea" class="chat-area">
+            <div id="messages" class="messages">
+                <div class="welcome">
+                    <div class="welcome-icon">✦</div>
+                    <h2>有什么可以帮您？</h2>
+                    <p>输入与知识库相关的问题开始对话</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="composer">
+            <div class="composer-inner">
+                <textarea id="questionInput" rows="1" placeholder="问我知识库里的内容…（Enter 发送，Shift+Enter 换行）"></textarea>
+                <button id="sendBtn" class="send-btn" aria-label="发送">➤</button>
+            </div>
+            <div class="composer-hint">AI 回答仅供参考，请核对关键信息</div>
+        </div>
+    </main>
+</div>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>
